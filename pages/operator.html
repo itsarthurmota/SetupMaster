@@ -14,81 +14,210 @@
   <div class="operator-shell">
     <header class="operator-header">
       <div class="operator-brand">
-          <a href="../index.html" class="logo-link">
-            <img src="../assets/images/logo.png" alt="Logo SetupMaster">
-          </a>
-        <span class="operator-tag">PAINEL DE CHÃO DE FÁBRICA</span>
+        <a href="../index.html" class="logo-link">
+          <img src="../assets/images/logo.png" alt="Logo SetupMaster">
+        </a>
+        <span class="operator-tag">TERMINAL DE CHÃO DE FÁBRICA</span>
       </div>
       <div class="operator-user-bar">
-        <img src="../assets/images/icons/user.svg" alt="usericon" width="120" height="36" class="user-picture">
-        <span id="op-user-name">Operador CNC</span>
+        <div class="user-profile-pill">
+          <img src="../assets/images/icons/user-white.svg" alt="Ícone do operador" class="user-picture">
+          <div class="user-meta">
+            <span id="op-user-name">Operador CNC</span>
+            <small id="op-shift-info">Turno A • Operação</small>
+          </div>
+        </div>
         <button type="button" id="btn-logout" class="btn-logout-sm">SAIR</button>
       </div>
     </header>
 
     <main class="operator-main">
-      <section class="operator-selection-card">
-        <div class="form-group">
-          <label for="op-machine-select">SELECIONE A MÁQUINA OPERANTE:</label>
+      <!-- Barra Superior: Máquina + Cronômetro SMED + Ações Rápidas -->
+      <section class="operator-control-bar">
+        <div class="control-machine-box">
+          <label for="op-machine-select">MÁQUINA OPERANTE (POSTO DE TRABALHO):</label>
           <select id="op-machine-select">
             <option value="">Carregando máquinas...</option>
           </select>
         </div>
+
+        <div class="control-timer-box">
+          <span class="timer-label">TEMPO DE SETUP (SMED)</span>
+          <div class="timer-display-row">
+            <strong id="op-setup-timer">00:00</strong>
+            <button type="button" id="btn-toggle-timer" class="btn-timer-action">INICIAR</button>
+          </div>
+        </div>
+
+        <div class="control-quick-actions">
+          <button type="button" id="btn-open-datasheet" class="btn-outline-cyan">FICHA TÉCNICA / G54</button>
+          <button type="button" id="btn-open-incident" class="btn-outline-warning">REPORTAR AVARIA</button>
+        </div>
       </section>
 
+      <!-- Card Principal de Execução de Setup -->
       <section class="operator-setup-card">
         <div class="op-card-header">
-          <h3>CHECAGEM DE SETUP RÁPIDO</h3>
-          <span class="op-status-badge">PRONTO PARA TROCA</span>
+          <div>
+            <h3>EXECUÇÃO DE TROCA DE LOTE (SETUP-RÁPIDO)</h3>
+            <p class="op-subtitle">Marque todos os itens do carrossel para desbloquear a liberação da máquina.</p>
+          </div>
+          <span class="op-status-badge pending" id="op-status-badge">AGUARDANDO CHECKLIST</span>
         </div>
 
+        <!-- Transição de Peças (Atual -> Próxima OP) -->
         <div class="op-parts-transition">
           <div class="op-part-box current">
-            <small>PEÇA ATUAL EM MÁQUINA</small>
-            <strong id="op-current-part">P-101 (Engrenagem Primária)</strong>
+            <small>PEÇA ATUAL NA PLACA</small>
+            <strong id="op-current-part">P-101 - Engrenagem Primária</strong>
+            <span class="part-meta-tag" id="op-current-meta">5 ferramentas carregadas</span>
           </div>
+
           <div class="op-arrow">&rarr;</div>
+
           <div class="op-part-box next">
-            <small>PRÓXIMA PEÇA (OP)</small>
-            <strong id="op-next-part">P-102 (Eixo de Transmissão)</strong>
+            <label for="op-next-part-select">PRÓXIMA ORDEM DE PRODUÇÃO (OP):</label>
+            <select id="op-next-part-select"></select>
+            <span class="part-meta-tag" id="op-next-meta">Selecione a próxima peça</span>
           </div>
         </div>
 
+        <!-- Barra de Progresso Poka-Yoke -->
+        <div class="op-progress-wrapper">
+          <div class="op-progress-header">
+            <span>PROGRESSO DA PREPARAÇÃO DO MAGAZINE</span>
+            <strong id="op-progress-text">0 de 0 ações concluídas (0%)</strong>
+          </div>
+          <div class="op-progress-track">
+            <div class="op-progress-fill" id="op-progress-fill" style="width: 0%;"></div>
+          </div>
+        </div>
+
+        <!-- Checklist em 3 Colunas -->
         <div class="op-checklist-container">
-          <h4>LISTA DE AÇÕES NO CARROSSEL DE FERRAMENTAS:</h4>
-          
-          <div class="op-checklist-group">
-            <h5 class="action-title remove">REMOVER DO CARROSSEL (VERMELHO)</h5>
-            <ul class="op-list" id="op-list-remove">
-              <li><input type="checkbox" id="chk1"> <label for="chk1">T04 - Inserto de Roscar M12</label></li>
-              <li><input type="checkbox" id="chk2"> <label for="chk2">T05 - Macho M8</label></li>
-            </ul>
+          <div class="op-checklist-group group-remove">
+            <div class="group-header">
+              <h5 class="action-title remove">1. REMOVER DO CARROSSEL</h5>
+              <span class="count-pill remove" id="count-remove">0</span>
+            </div>
+            <ul class="op-list" id="op-list-remove"></ul>
           </div>
 
-          <div class="op-checklist-group">
-            <h5 class="action-title add">ADICIONAR AO CARROSSEL (AZUL)</h5>
-            <ul class="op-list" id="op-list-add">
-              <li><input type="checkbox" id="chk3"> <label for="chk3">T06 - Inserto de Acabamento VBMT</label></li>
-              <li><input type="checkbox" id="chk4"> <label for="chk4">T07 - Fresa de Canto APKT</label></li>
-            </ul>
+          <div class="op-checklist-group group-add">
+            <div class="group-header">
+              <h5 class="action-title add">2. ADICIONAR AO CARROSSEL</h5>
+              <span class="count-pill add" id="count-add">0</span>
+            </div>
+            <ul class="op-list" id="op-list-add"></ul>
           </div>
 
-          <div class="op-checklist-group">
-            <h5 class="action-title keep">MANTER NO CARROSSEL (VERDE)</h5>
-            <ul class="op-list" id="op-list-keep">
-              <li><span>T01 - Broca Ø10mm</span></li>
-              <li><span>T02 - Mandril BT40</span></li>
-              <li><span>T03 - Fresa de Facear</span></li>
-            </ul>
+          <div class="op-checklist-group group-keep">
+            <div class="group-header">
+              <h5 class="action-title keep">3. MANTER NA MÁQUINA</h5>
+              <span class="count-pill keep" id="count-keep">0</span>
+            </div>
+            <ul class="op-list" id="op-list-keep"></ul>
           </div>
         </div>
 
-        <button type="button" class="btn-primary-large" id="btn-finish-setup">CONFIRMAR E LIBERAR MÁQUINA &rarr;</button>
+        <!-- Rodapé de Liberação -->
+        <div class="op-release-footer">
+          <button type="button" class="btn-primary-large" id="btn-finish-setup" disabled>
+            COMPLETE O CHECKLIST PARA LIBERAR A MÁQUINA
+          </button>
+        </div>
+      </section>
+
+      <!-- Histórico Recente do Turno -->
+      <section class="operator-history-card">
+        <div class="history-header">
+          <h4>REGISTROS RECENTES DESTE TERMINAL</h4>
+          <span id="history-count">0 registros</span>
+        </div>
+        <div class="history-list" id="op-history-list">
+          <p class="empty-history">Nenhum setup finalizado ou ocorrência registrada neste turno.</p>
+        </div>
       </section>
     </main>
   </div>
 
-  <script src="../assets/js/sidebar.js"></script>
+  <!-- Modal 1: Ficha Técnica / Parâmetros CNC -->
+  <div class="op-modal-overlay hidden" id="modal-datasheet" aria-hidden="true">
+    <div class="op-modal-card">
+      <div class="op-modal-header">
+        <div>
+          <span class="modal-kicker">DOCUMENTAÇÃO DE USINAGEM</span>
+          <h3 id="ds-part-title">Ficha Técnica da Peça</h3>
+        </div>
+        <button type="button" class="btn-close-modal" data-close-modal="modal-datasheet">&times;</button>
+      </div>
+      <div class="op-modal-body">
+        <div class="datasheet-grid">
+          <div class="datasheet-media">
+            <img id="ds-part-img" src="../assets/images/fundo-cnc.png" alt="Desenho ou foto da peça">
+          </div>
+          <div class="datasheet-specs">
+            <div class="spec-item">
+              <span>CÓDIGO / FABRICANTE</span>
+              <strong id="ds-part-code">P-102 • Metalúrgica Demo</strong>
+            </div>
+            <div class="spec-item">
+              <span>ORIGEM DE TRABALHO (ZERO PEÇA)</span>
+              <strong>G54 — Face Frontal / Centro do Eixo</strong>
+            </div>
+            <div class="spec-item">
+              <span>MATERIAL BASE / DUREZA</span>
+              <strong>Aço SAE 4140 Beneficiado (28-32 HRC)</strong>
+            </div>
+            <div class="spec-item">
+              <span>REFRIGERAÇÃO & PRESSÃO</span>
+              <strong>Óleo Solúvel 8% • Alta Pressão Interna</strong>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 2: Reportar Avaria ou Falta de Ferramenta -->
+  <div class="op-modal-overlay hidden" id="modal-incident" aria-hidden="true">
+    <div class="op-modal-card">
+      <div class="op-modal-header">
+        <div>
+          <span class="modal-kicker warning">ALERTA PARA ENGENHARIA / ALMOXARIFADO</span>
+          <h3>Reportar Ocorrência no Posto</h3>
+        </div>
+        <button type="button" class="btn-close-modal" data-close-modal="modal-incident">&times;</button>
+      </div>
+      <form id="form-incident" class="op-modal-body">
+        <div class="form-group">
+          <label for="incident-type">TIPO DE OCORRÊNCIA *</label>
+          <select id="incident-type" required>
+            <option value="Quebra / Desgaste de Inserto">Quebra ou Desgaste Prematuro de Inserto</option>
+            <option value="Ferramenta Ausente no Magazine">Ferramenta Não Encontrada no Preset / Estoque</option>
+            <option value="Divergência de Medida / Offset">Divergência de Corretor de Altura/Diâmetro</option>
+            <option value="Falha Mecânica / Manutenção">Parada Técnica / Solicitar Manutenção</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="incident-tool">FERRAMENTA RELACIONADA (OPCIONAL)</label>
+          <input type="text" id="incident-tool" placeholder="Ex: T06 - Inserto VBMT 160404">
+        </div>
+
+        <div class="form-group">
+          <label for="incident-notes">OBSERVAÇÃO DO OPERADOR *</label>
+          <textarea id="incident-notes" rows="3" placeholder="Descreva rapidamente o ocorrido para a supervisão..." required></textarea>
+        </div>
+
+        <div class="modal-actions-end">
+          <button type="button" class="btn-cancel-op" data-close-modal="modal-incident">CANCELAR</button>
+          <button type="submit" class="btn-submit-warning">ENVIAR ALERTA AO ADMIN</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <script src="../assets/js/mockData.js"></script>
   <script src="../assets/js/pages/operator.js"></script>
 </body>
